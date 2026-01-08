@@ -1,0 +1,129 @@
+# Reverse proxy pour lvaclean
+server {
+    listen 80;
+    server_name lvaclean.cg www.lvaclean.cg;
+
+    location /.well-known/acme-challenge/ { root /usr/share/nginx/html; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name lvaclean.cg www.lvaclean.cg;
+
+    ssl_certificate     /etc/nginx/certs/lvaclean.cg/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/lvaclean.cg/privkey.pem;
+
+    # NextAuth routes - DOIT être avant /api/ pour être géré par le frontend
+    location /api/auth/ {
+        proxy_pass http://host.docker.internal:2000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_cache_bypass $http_upgrade;
+        
+        # Configuration des cookies pour NextAuth
+        proxy_cookie_path / /;
+        proxy_cookie_domain off;
+        
+        # Important pour NextAuth : passer les cookies
+        proxy_pass_header Set-Cookie;
+        proxy_pass_header Cookie;
+        
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    # CRM API routes - Gérées par Next.js (frontend)
+    location /api/crm/ {
+        proxy_pass http://host.docker.internal:2000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        
+        # Configuration des cookies
+        proxy_cookie_path / /;
+        proxy_cookie_domain off;
+        proxy_pass_header Set-Cookie;
+        proxy_pass_header Cookie;
+        
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    # Bookings API - Gérée par Next.js (frontend)
+    location /api/bookings {
+        proxy_pass http://host.docker.internal:2000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        
+        # Configuration des cookies
+        proxy_cookie_path / /;
+        proxy_cookie_domain off;
+        proxy_pass_header Set-Cookie;
+        proxy_pass_header Cookie;
+        
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    # Backend API endpoints (autres routes /api/)
+    location /api/ {
+        proxy_pass http://host.docker.internal:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    # Frontend Next.js application
+    location / {
+        proxy_pass http://host.docker.internal:2000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_cache_bypass $http_upgrade;
+        
+        # Configuration des cookies pour NextAuth
+        proxy_cookie_path / /;
+        proxy_cookie_domain off;
+        
+        # Important pour NextAuth : passer les cookies
+        proxy_pass_header Set-Cookie;
+        proxy_pass_header Cookie;
+        
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+}

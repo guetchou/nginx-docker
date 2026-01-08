@@ -1,0 +1,67 @@
+upstream bantudelice_web {
+    zone upstream_zone_bantudelice_web 64k;
+    server bantudelice_backend:3001 resolve;
+}
+
+server {
+    listen 80;
+    server_name bantudelice.cg www.bantudelice.cg dev.bantudelice.cg;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        allow all;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name bantudelice.cg www.bantudelice.cg dev.bantudelice.cg;
+
+    include /etc/nginx/conf.d/snippets/ssl-params.conf;
+    ssl_certificate     /etc/nginx/certs/bantudelice.cg/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/bantudelice.cg/privkey.pem;
+
+    # API backend - route /api/
+    location ^~ /api/ {
+        proxy_pass http://bantudelice_web;
+        include /etc/nginx/conf.d/snippets/proxy-common.conf;
+    }
+
+    # WebSocket tracking
+    location ^~ /tracking {
+        proxy_pass http://bantudelice_web;
+        include /etc/nginx/conf.d/snippets/proxy-common.conf;
+    }
+
+    # Socket.IO
+    location ^~ /socket.io/ {
+        proxy_pass http://bantudelice_web;
+        include /etc/nginx/conf.d/snippets/proxy-common.conf;
+    }
+
+    # Frontend - servir les fichiers statiques à la racine
+    location / {
+        root /var/www/bantudelice;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+        
+        # Cache pour les assets statiques
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+            expires 1y;
+            add_header Cache-Control "public, immutable";
+        }
+    }
+    
+    # Blocage des fichiers sensibles
+    location ~ /\. {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+}
+

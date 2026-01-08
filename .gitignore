@@ -1,0 +1,20 @@
+# Certificats SSL
+certs/*
+!certs/.gitkeep
+
+# Logs
+logs/*
+!logs/.gitkeep
+
+# ACME challenges
+acme/*
+!acme/.gitkeep
+
+# Fichiers HTML statiques (si sensibles)
+nginx_html/*
+!nginx_html/.gitkeep
+
+# Docker
+.env
+*.log
+
